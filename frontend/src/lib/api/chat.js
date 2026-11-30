@@ -22,12 +22,10 @@ export async function prepareSummary(sessionId) {
   return res.json();
 }
 
-// includeChatNotes=false leaves the chat out of the doctor's summary
-export async function submit(sessionId, { includeChatNotes = true } = {}){
+export async function submit(sessionId){
   const res = await fetch(`${BASE_URL}/sessions/${sessionId}/chat/submit`, {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ include_chat_notes: includeChatNotes }),
   });
   return res.json();
 }

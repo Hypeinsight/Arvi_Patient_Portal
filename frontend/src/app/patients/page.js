@@ -30,7 +30,10 @@ const SCREEN_MAP = {
 
 const PUBLIC_SCREENS = new Set(["choose_access_method"]);
 
-const CENTRED_SCREENS = new Set(["choose_access_method", "register", "chat"]);
+const CENTRED_SCREENS = new Set(["choose_access_method", "register"]);
+
+// Sit right under the logo with no extra top spacing
+const FLUSH_SCREENS = new Set(["chat"]);
 
 export default function PatientsPage() {
   const router = useRouter();
@@ -170,6 +173,12 @@ export default function PatientsPage() {
     screen
   ) : (
     // flex-col lets a step stretch to the bottom of the screen with flex-1
-    <div className="flex-1 flex flex-col pt-4 md:pt-6 short:pt-2">{screen}</div>
+    <div
+      className={`flex-1 flex flex-col ${
+        FLUSH_SCREENS.has(currentScreen) ? "" : "pt-4 md:pt-6 short:pt-2"
+      }`}
+    >
+      {screen}
+    </div>
   );
 }

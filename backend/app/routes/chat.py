@@ -173,16 +173,21 @@ def flush_chat_messages(session_id):
 
     cached_messages = get_cached_messages(session_id)
 
-    # False when the patient skipped the chat partway through
-    body = request.get_json(silent=True) or {}
-    include_chat_notes = body.get("include_chat_notes", True) is not False
+    # The chat is required: the patient must reply to Arvi at least once
+    if not any(m.get("role") == "user" for m in cached_messages) and not any(
+        m.role == "user" for m in existing_messages
+    ):
+        return jsonify({
+            "success": False,
+            "message": "Please answer Arvi's questions before sending your details.",
+        }), 400
 
     try:
         source, chat_messages, summary_text = persist_chat_messages(
-            session, existing_messages, cached_messages, include_chat_notes
+            session, existing_messages, cached_messages
         )
 
-        # Sending the chat (or skipping it) completes the intake
+        # Sending the chat completes the intake
         if session.status != "submitted":
             session.status = "submitted"
             session.submitted_at = datetime.now(timezone.utc)

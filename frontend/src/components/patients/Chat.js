@@ -3,14 +3,14 @@
 import React, { useEffect, useState, useRef } from "react";
 import {
   SendHorizontal,
-  SkipForward,
+  ArrowLeft,
   Check,
   Loader2,
-  Sparkles,
+  ArrowUp,
   TriangleAlert,
   RotateCw,
-  CircleStop,
 } from "lucide-react";
+import Image from "next/image";
 import { toast } from "sonner";
 import useIntakeStore from "@/lib/intakeStore";
 import {
@@ -30,7 +30,7 @@ const SUGGESTIONS = [
   "Why do you need to know this?",
 ];
 
-export default function Chat() {
+export default function Chat({ onBack }) {
   const { sessionId, formData } = useIntakeStore();
   const [messages, setMessages] = useState([]);
   // The intake is saved but didn't reach the clinic; offer a retry
@@ -41,7 +41,7 @@ export default function Chat() {
   const [initializing, setInitializing] = useState(true);
   const [chatEnded, setChatEnded] = useState(false);
   const [showAllSet, setShowAllSet] = useState(false);
-  const [showSkipConfirm, setShowSkipConfirm] = useState(false);
+  const [showBackConfirm, setShowBackConfirm] = useState(false);
   const scrollRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -139,20 +139,17 @@ export default function Chat() {
     }
   };
 
-  // includeChatNotes=false sends the intake without the chat (Skip & send
-  // after the patient has started chatting)
-  const handleSubmit = async ({ includeChatNotes = true } = {}) => {
+  const handleSubmit = async () => {
     if (loading || submitting) return;
 
     setSubmitting(true);
     try {
-      const data = await submitChat(sessionId, { includeChatNotes });
+      const data = await submitChat(sessionId);
 
       if (!data.success) {
         toast.error(data.message || "Could not send your details. Please try again.");
         return;
       }
-      setShowSkipConfirm(false);
       if (data.delivered) {
         setShowAllSet(true);
       } else {
@@ -165,7 +162,7 @@ export default function Chat() {
     }
   };
 
-  // Resends the saved intake; ARVI ignores a duplicate if an earlier try got through
+  // Resends the saved intake; arvi ignores a duplicate if an earlier try got through
   const handleRetryDelivery = async () => {
     if (submitting) return;
 
@@ -195,11 +192,22 @@ export default function Chat() {
     !loading &&
     !submitting;
 
-  // Before any reply there's no chat to lose, so skip straight away
-  const handleSkip = () => {
-    if (hasReplied) setShowSkipConfirm(true);
-    else handleSubmit();
+  // Continuing from Review starts the chat afresh, so warn before losing
+  // answers; before any reply there's nothing to lose
+  const handleBack = () => {
+    if (hasReplied) setShowBackConfirm(true);
+    else onBack();
   };
+
+  // Escape closes the confirm popup
+  useEffect(() => {
+    if (!showBackConfirm) return;
+    const handleKey = (event) => {
+      if (event.key === "Escape") setShowBackConfirm(false);
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [showBackConfirm]);
 
   const handleSuggestion = (suggestion) => {
     setInput(suggestion);
@@ -208,52 +216,70 @@ export default function Chat() {
 
   return (
     <div className="px-4 pb-4 md:px-8 lg:px-16 font-poppins">
-      <div className="max-w-8xl mx-auto flex flex-col w-full flex-1 min-h-0">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-2">
-          <h1 className="bg-gradient-to-tr from-[#032B4A] to-[#0575E6] bg-clip-text text-transparent font-semibold text-base xs:text-lg sm:text-xl lg:text-2xl">
-            Welcome Arvi Chat
-          </h1>
-          {!chatEnded && !deliveryFailed && (
-            <button
-              onClick={handleSkip}
-              disabled={loading || submitting}
-              className="h-[30px] xs:h-[38px] w-auto shrink-0 justify-center bg-white/70 text-[#032B4A] border border-[#0575E6] rounded-lg xs:rounded-xl py-1 px-2 xs:p-2 sm:px-4 sm:py-2 text-sm flex items-center gap-2 cursor-pointer hover:opacity-70 transition-opacity duration-500 ease-in-out disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {submitting ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <>
-                  Skip &amp; send
-                  <SkipForward size={15} fill="#032B4A" />
-                </>
-              )}
-            </button>
-          )}
-        </div>
+      {/* Narrower than the form steps so it reads like a chat window */}
+      <div className="max-w-4xl xl:max-w-5xl mx-auto flex flex-col w-full flex-1 min-h-0">
+        {/* Chat card. Its height fills the screen below the logo: the
+            subtracted amount is the layout's padding, the logo bar and gaps */}
+        <div className="relative bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[calc(100dvh-8rem)] md:h-[calc(100dvh-9.5rem)] short:h-[calc(100dvh-6rem)] min-h-[26rem]">
+          {/* Header, on the same background as the conversation so they read
+              as one box; messages fade out as they scroll under it. Icon and
+              title centred; Back sits on the left and Submit on the right. Side
+              padding keeps the title clear of them on narrow screens */}
+          <div className="relative z-10 shrink-0 flex flex-col items-center text-center px-28 sm:px-32 pt-2.5 pb-1 bg-[#F8FAFC] after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-gradient-to-b after:from-[#F8FAFC] after:to-transparent after:pointer-events-none">
+            <Image
+              src="/arvi-icon.png"
+              alt=""
+              width={24}
+              height={24}
+              priority
+              className="w-6 h-6"
+            />
+            <h1 className="text-sm sm:text-[0.9375rem] font-semibold text-[#032B4A] leading-tight">
+              Welcome arvi Chat
+            </h1>
+            <p className="text-[0.6875rem] text-[#4f7ca8] leading-tight">
+              Your pre-visit chat with arvi
+            </p>
 
-        {/* Chat card */}
-        <div className="relative bg-white rounded-[2.25rem] border border-[#0575E61F] overflow-hidden flex flex-col h-[calc(100dvh-10rem)] md:h-[calc(100dvh-12rem)] min-h-[26rem]">
-          {/* Soft brand glow behind the conversation */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            <div className="absolute -bottom-24 -left-16 w-[28rem] h-[28rem] rounded-full bg-[#4DA3F0]/20 blur-3xl" />
-            <div className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[34rem] h-[30rem] rounded-full bg-[#0575E6]/20 blur-3xl" />
-            <div className="absolute -bottom-20 -right-16 w-[24rem] h-[24rem] rounded-full bg-[#7DB9F5]/25 blur-3xl" />
+            {/* Hidden once the intake has been saved as submitted */}
+            {!deliveryFailed && (
+              <button
+                type="button"
+                onClick={handleBack}
+                disabled={loading || submitting}
+                className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 h-9 px-4 shrink-0 rounded-xl border border-gray-300 bg-white text-sm font-medium text-[#032B4A] inline-flex items-center justify-center gap-2 cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                Back
+              </button>
+            )}
+
+            {/* Ends the chat and sends what's been shared so far; offered
+                once the patient has replied */}
+            {hasReplied && !chatEnded && !deliveryFailed && (
+              <button
+                type="button"
+                onClick={() => handleSubmit()}
+                disabled={loading || submitting}
+                className="absolute right-4 sm:right-6 top-1/2 -translate-y-1/2 h-9 px-4 shrink-0 rounded-xl border border-[#0575E6] bg-[#0575E60F] text-sm font-medium text-[#0575E6] inline-flex items-center justify-center gap-2 cursor-pointer hover:bg-[#0575E61F] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    Submit
+                    <SendHorizontal className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
-          {/* Conversation */}
+          {/* Conversation, on a flat light grey */}
           <div
             ref={scrollRef}
-            className="relative flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 sm:px-10 pt-5 pb-4"
+            className="relative flex-1 min-h-0 overflow-y-auto no-scrollbar bg-[#F8FAFC] px-4 sm:px-10 pt-5 pb-4"
           >
-            {/* Intro */}
-            <div className="flex flex-col items-center text-center mb-5">
-              <Sparkles className="w-6 h-6 text-[#0575E6]" strokeWidth={1.75} />
-              <h2 className="mt-2 text-base sm:text-xl font-medium text-[#032B4A]">
-                Your pre-visit chat with Arvi
-              </h2>
-            </div>
-
             {initializing && (
               <div className="flex justify-center text-[#0575E6]/60">
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -261,17 +287,19 @@ export default function Chat() {
             )}
 
             {/* Message list */}
-            <div className="flex flex-col gap-4 max-w-[940px] mx-auto">
+            {/* Full width of the card, so wide screens don't leave empty
+                margins; the bubbles themselves are capped instead */}
+            <div className="flex flex-col gap-4 w-full">
               {messages.map((msg, i) => (
                 <div
                   key={i}
                   className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[80%] sm:max-w-[75%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
+                    className={`max-w-[80%] sm:max-w-[75%] lg:max-w-[65%] px-4 py-3 rounded-2xl text-sm leading-relaxed whitespace-pre-wrap ${
                       msg.role === "user"
                         ? "bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white rounded-br-none"
-                        : "bg-white/80 backdrop-blur-sm border border-[#0575E61F] shadow-sm text-[#032B4A] rounded-bl-none"
+                        : "bg-white border border-gray-200 shadow-sm text-[#032B4A] rounded-bl-none"
                     }`}
                   >
                     {msg.content}
@@ -282,7 +310,7 @@ export default function Chat() {
               {/* Loading indicator */}
               {loading && (
                 <div className="flex justify-start">
-                  <div className="bg-white/80 backdrop-blur-sm border border-[#0575E61F] shadow-sm text-[#4f7ca8] px-4 py-3 rounded-2xl rounded-bl-none text-sm">
+                  <div className="bg-white border border-gray-200 shadow-sm text-[#4f7ca8] px-4 py-3 rounded-2xl rounded-bl-none text-sm">
                     Typing...
                   </div>
                 </div>
@@ -291,8 +319,8 @@ export default function Chat() {
           </div>
 
           {/* Composer */}
-          <div className="relative px-4 sm:px-10 pb-6 pt-2 shrink-0">
-            <div className="max-w-[940px] mx-auto">
+          <div className="relative px-4 sm:px-10 pt-3 pb-4 shrink-0 bg-white border-t border-gray-200">
+            <div className="w-full">
               {deliveryFailed ? (
                 <div
                   role="alert"
@@ -345,7 +373,7 @@ export default function Chat() {
                   {showSuggestions && (
                     <div className="mb-3">
                       <p className="text-xs text-[#4f7ca8] mb-2">
-                        Suggestions on what to tell Arvi
+                        Suggestions on what to tell arvi
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {SUGGESTIONS.map((suggestion) => (
@@ -363,11 +391,11 @@ export default function Chat() {
                   )}
 
                   {/* Input */}
-                  <div className="flex items-end gap-2 bg-white/90 backdrop-blur-sm border border-[#0575E63D] rounded-xl shadow-sm px-4 py-3 focus-within:border-[#0575E6] transition-colors">
+                  <div className="flex items-end gap-2 bg-white/90 backdrop-blur-sm border border-[#0575E63D] rounded-xl shadow-sm pl-4 pr-2 py-2 focus-within:border-[#0575E6] transition-colors">
                     <textarea
                       ref={inputRef}
                       rows={1}
-                      className="flex-1 bg-transparent no-scrollbar leading-5 outline-none resize-none text-sm text-[#032B4A] placeholder:text-[#4f7ca8]/70 py-1"
+                      className="flex-1 bg-transparent no-scrollbar leading-5 outline-none resize-none text-sm text-[#032B4A] placeholder:text-[#4f7ca8]/70 py-2.5"
                       placeholder="Type your answer here..."
                       value={input}
                       onChange={(e) => setInput(e.target.value)}
@@ -378,81 +406,49 @@ export default function Chat() {
                       onClick={handleSend}
                       disabled={loading || submitting || !input.trim()}
                       aria-label="Send message"
-                      className="shrink-0 p-1.5 rounded-lg text-[#0575E6] cursor-pointer hover:bg-[#0575E614] transition-colors disabled:text-[#0575E6]/30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+                      className="shrink-0 w-10 h-10 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white inline-flex items-center justify-center shadow-md shadow-[#0575E6]/20 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-30 disabled:shadow-none disabled:cursor-not-allowed"
                     >
-                      <SendHorizontal size={22} strokeWidth={1.75} />
+                      <ArrowUp size={20} strokeWidth={2.25} />
                     </button>
                   </div>
-
-                  {/* Ends the chat early and sends what's been shared so far,
-                      same as Skip & send; offered once the patient has replied */}
-                  {hasReplied && (
-                    <div className="flex justify-end mt-3">
-                      <button
-                        type="button"
-                        onClick={() => handleSubmit()}
-                        disabled={loading || submitting}
-                        className="h-9 px-4 rounded-xl bg-white/70 backdrop-blur-sm border border-red-100 text-sm font-medium text-red-400 inline-flex items-center gap-2 cursor-pointer hover:bg-red-50 hover:text-red-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      >
-                        {submitting ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <CircleStop className="w-4 h-4" />
-                        )}
-                        Stop chat
-                      </button>
-                    </div>
-                  )}
                 </>
               )}
             </div>
           </div>
 
-          {/* Skip & send after chatting: the chat is left out of the summary */}
-          {showSkipConfirm && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-[#032B4A]/40 backdrop-blur-sm p-4">
-              <div
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="skip-confirm-title"
-                aria-describedby="skip-confirm-description"
-                className="w-full max-w-md rounded-3xl bg-white shadow-2xl px-6 py-8 sm:px-10 flex flex-col items-center text-center font-poppins"
-              >
-                <TriangleAlert className="w-12 h-12 text-amber-500" strokeWidth={1.75} />
+          {showBackConfirm && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="chat-back-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-[#032B4A]/40 p-4"
+            >
+              <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl">
                 <h2
-                  id="skip-confirm-title"
-                  className="mt-4 text-xl font-semibold text-[#032B4A]"
+                  id="chat-back-title"
+                  className="text-base font-semibold text-[#032B4A]"
                 >
-                  Skip the rest of the chat?
+                  Go back to review?
                 </h2>
-                <p
-                  id="skip-confirm-description"
-                  className="mt-2 text-sm text-[#4f7ca8] max-w-sm"
-                >
-                  Your chat so far won&apos;t be included in the summary sent to
-                  your doctor. Your other details will still be sent. To keep
-                  your chat, use <b>Stop chat</b> instead.
+                <p className="mt-2 text-sm text-gray-600 leading-relaxed">
+                  Your chat answers won&apos;t be kept. The chat will start
+                  again when you continue.
                 </p>
-                <div className="mt-6 w-full flex flex-col-reverse sm:flex-row gap-3 sm:justify-center">
+                <div className="mt-5 flex flex-col-reverse xs:flex-row xs:justify-end gap-3">
                   <button
                     type="button"
-                    onClick={() => setShowSkipConfirm(false)}
-                    disabled={submitting}
-                    className="w-full sm:w-36 h-11 rounded-xl bg-[#0318220A] text-sm font-medium text-gray-700 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={onBack}
+                    className="h-10 px-5 rounded-xl border border-gray-300 bg-white text-sm font-medium text-[#032B4A] cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-colors"
                   >
-                    Back to chat
+                    Go back
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleSubmit({ includeChatNotes: false })}
-                    disabled={submitting}
-                    className="w-full sm:w-36 h-11 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-sm font-medium text-white shadow-md inline-flex items-center justify-center cursor-pointer hover:opacity-95 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+                    autoFocus
+                    onClick={() => setShowBackConfirm(false)}
+                    className="h-10 px-5 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-sm font-medium text-white cursor-pointer hover:opacity-95 transition-opacity"
                   >
-                    {submitting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      "Continue"
-                    )}
+                    Stay in chat
                   </button>
                 </div>
               </div>
