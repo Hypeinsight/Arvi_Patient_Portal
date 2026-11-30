@@ -21,8 +21,6 @@ const NON_PROGRESS_SCREENS = new Set([
   "all_set",
 ]);
 
-const BRAND_GRADIENT = "linear-gradient(135deg, #0575E6, #021B79)";
-
 const formatScreenLabel = (screen) =>
   SCREEN_LABELS[screen] ??
   screen
@@ -40,12 +38,10 @@ export default function ProgressSteps() {
 
   if (!progressScreens.length) return null;
 
+  // One slim row: each label sits beside its number, with a line to the next
   return (
-    <nav
-      aria-label="Intake progress"
-      className="bg-white/70 rounded-3xl px-2 sm:px-4 py-4 short:py-2.5 shadow-sm"
-    >
-      <ol className="flex items-start">
+    <nav aria-label="Intake progress" className="font-poppins py-1">
+      <ol className="flex items-center">
         {progressScreens.map((screen, index) => {
           const screenIndex = screens.indexOf(screen);
           const isCurrent = screen === currentScreen;
@@ -55,25 +51,9 @@ export default function ProgressSteps() {
           return (
             <li
               key={screen}
-              className="relative flex-1 flex flex-col items-center"
+              className={`flex items-center ${isLast ? "" : "flex-auto"}`}
               aria-current={isCurrent ? "step" : undefined}
             >
-              {/* Connector to the next step */}
-              {!isLast && (
-                <div
-                  className="absolute top-4 short:top-3.5 left-1/2 w-full h-0.5 bg-blue-100"
-                  aria-hidden="true"
-                >
-                  <div
-                    className="h-full transition-all duration-300"
-                    style={{
-                      width: isCompleted ? "100%" : "0%",
-                      background: BRAND_GRADIENT,
-                    }}
-                  />
-                </div>
-              )}
-
               {/* Completed steps are links back to that screen */}
               <button
                 type="button"
@@ -84,41 +64,50 @@ export default function ProgressSteps() {
                     ? `Go back to ${formatScreenLabel(screen)}`
                     : undefined
                 }
-                className={`group relative z-10 flex flex-col items-center ${
+                className={`group flex items-center gap-2 xl:gap-2.5 ${
                   isCompleted ? "cursor-pointer" : "cursor-default"
                 }`}
               >
                 {/* Step marker */}
-                <div
-                  className={`w-8 h-8 short:w-7 short:h-7 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-300 ${
-                    isCurrent
-                      ? "text-white ring-4 ring-blue-100"
-                      : isCompleted
-                        ? "text-white group-hover:ring-4 group-hover:ring-blue-100"
-                        : "bg-white border-2 border-blue-200 text-blue-300"
-                  }`}
-                  style={
-                    isCurrent || isCompleted
-                      ? { background: BRAND_GRADIENT }
-                      : undefined
-                  }
-                >
-                  {isCompleted ? <Check className="w-4 h-4" strokeWidth={3} /> : index + 1}
-                </div>
-
-                {/* Step label */}
                 <span
-                  className={`mt-2 short:mt-1 px-1 text-center text-xs md:text-sm leading-tight font-poppins ${
+                  className={`w-8 h-8 short:w-7 short:h-7 shrink-0 rounded-full flex items-center justify-center text-sm short:text-[0.8125rem] font-semibold transition-all duration-300 ${
                     isCurrent
-                      ? "block font-semibold text-[#032B4A]"
+                      ? "bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white ring-4 ring-[#0575E624]"
                       : isCompleted
-                        ? "hidden sm:block font-medium text-[#0575E6] group-hover:underline"
-                        : "hidden sm:block text-gray-400"
+                        ? "bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white group-hover:ring-4 group-hover:ring-[#0575E624]"
+                        : "bg-white border-2 border-gray-300 text-gray-600"
+                  }`}
+                >
+                  {isCompleted ? (
+                    <Check className="w-4 h-4" strokeWidth={3} />
+                  ) : (
+                    index + 1
+                  )}
+                </span>
+
+                {/* Step label; small screens only show the current one */}
+                <span
+                  className={`whitespace-nowrap text-[0.8125rem] xl:text-[0.9375rem] leading-tight ${
+                    isCurrent
+                      ? "font-semibold text-[#032B4A]"
+                      : isCompleted
+                        ? "hidden lg:inline font-medium text-[#032B4A] group-hover:underline"
+                        : "hidden lg:inline text-gray-500"
                   }`}
                 >
                   {formatScreenLabel(screen)}
                 </span>
               </button>
+
+              {/* Connector to the next step */}
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className={`flex-1 min-w-1 h-px mx-1.5 sm:mx-2 xl:mx-3 transition-colors duration-300 ${
+                    isCompleted ? "bg-gradient-to-r from-[#032B4A] to-[#0575E6]" : "bg-gray-300"
+                  }`}
+                />
+              )}
             </li>
           );
         })}

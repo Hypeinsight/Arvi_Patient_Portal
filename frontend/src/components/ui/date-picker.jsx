@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 
 const MONTHS = [
   "January",
@@ -45,6 +45,8 @@ export default function DatePicker({
   minYear = 1900,
   placeholder = "DD/MM/YYYY",
   className = "",
+  // Optional: (display) => custom field content; a chevron is added after it
+  renderValue,
 }) {
   const selected = parseISO(value);
   const limit = parseISO(max);
@@ -159,10 +161,19 @@ export default function DatePicker({
         aria-expanded={open}
         className={`${className} flex items-center justify-between text-left cursor-pointer`}
       >
-        <span className={display ? "text-gray-900" : "text-gray-300"}>
-          {display || placeholder}
-        </span>
-        <Calendar className="w-5 h-5 text-gray-400 shrink-0" />
+        {renderValue ? (
+          <>
+            {renderValue(display)}
+            <ChevronDown className="h-5 w-5 text-gray-600 shrink-0" />
+          </>
+        ) : (
+          <>
+            <span className={display ? "text-gray-900" : "text-gray-400"}>
+              {display || placeholder}
+            </span>
+            <Calendar className="w-5 h-5 text-gray-400 shrink-0" />
+          </>
+        )}
       </button>
 
       {open && (

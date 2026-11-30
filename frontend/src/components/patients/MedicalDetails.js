@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 import ProgressSteps from "@/components/ProgressSteps";
-import NavigationButtons from "@/components/NavigationButtons";
+import StepButtons from "@/components/patients/StepButtons";
 import useIntakeStore from "@/lib/intakeStore";
 import { extractMedicalDetails } from "@/lib/utils";
-import Title from "../Title";
 import InfoCard from "@/components/InfoCard";
 import FileUploader from "@/components/FileUploader";
 import { ArrowUpToLine } from "lucide-react";
@@ -15,21 +14,36 @@ import {
   updateMedicalDetails,
 } from "@/lib/api/medical_details";
 
-const REQUIRED_FIELDS = [
-  "currentConditions",
-  "currentMedications",
-  "allergies",
-  "previousSurgeries",
-  "familyMedicalHistory",
+// All required, in the order they're shown
+const FIELDS = [
+  {
+    name: "currentConditions",
+    label: "Current medical conditions",
+    placeholder: "List any current medical conditions you have",
+  },
+  {
+    name: "currentMedications",
+    label: "Current medications",
+    placeholder: "List all medications you are currently taking",
+  },
+  {
+    name: "allergies",
+    label: "Allergies",
+    placeholder: "List any known allergies (medications, food, environment)",
+  },
+  {
+    name: "previousSurgeries",
+    label: "Previous surgeries",
+    placeholder: "List any previous surgeries with dates",
+  },
+  {
+    name: "familyMedicalHistory",
+    label: "Family medical history",
+    placeholder:
+      "Relevant family medical history (heart disease, diabetes, etc.)",
+    wide: true,
+  },
 ];
-
-const FIELD_LABELS = {
-  currentConditions: "Current Medical Conditions",
-  currentMedications: "Current Medications",
-  allergies: "Allergies",
-  previousSurgeries: "Previous Surgeries",
-  familyMedicalHistory: "Family Medical History",
-};
 
 const EMPTY_FORM = {
   currentConditions: "",
@@ -148,9 +162,9 @@ export default function MedicalDetails({ onNext, onBack }) {
 
   const validate = () => {
     const newErrors = {};
-    for (const field of REQUIRED_FIELDS) {
-      if (!formData[field]?.trim()) {
-        newErrors[field] = `${FIELD_LABELS[field]} is required.`;
+    for (const { name, label } of FIELDS) {
+      if (!formData[name]?.trim()) {
+        newErrors[name] = `${label} is required.`;
       }
     }
     setErrors(newErrors);
@@ -190,150 +204,66 @@ export default function MedicalDetails({ onNext, onBack }) {
     }
   };
 
-  const textareaClass = (field) =>
-    `w-full px-4 py-2 font-poppins no-scrollbar text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-gray-900 placeholder-gray-300 ${
-      errors[field] ? "border-red-500" : "border-gray-300"
-    }`;
-
-  const ErrorMsg = ({ field }) =>
-    errors[field] ? (
-      <p className="text-red-500 text-sm mt-1">{errors[field]}</p>
-    ) : null;
-
   return (
-    <div className="px-4 md:px-8 lg:px-16">
-      {/* Main Content */}
+    <div className="px-4 md:px-8 lg:px-16 font-poppins">
       <div className="pb-8 short:pb-2">
-        <div className="max-w-8xl mx-auto">
-          {/* Progress Steps */}
+        <div className="w-full max-w-8xl mx-auto">
           <ProgressSteps />
 
-          {/* Main White Container */}
-          <div className="relative mt-4 short:mt-2 bg-white rounded-4xl">
-            {/* Content Container */}
-            <div className="relative z-10 p-4 md:p-8 short:md:px-6 short:md:py-4">
-              <Title title="Medical Details" />
+          {/* Same minimum height as the Clinic & Doctor card */}
+          <div className="flex flex-col mt-4 short:mt-2 lg:min-h-[36.5rem] short:lg:min-h-[26rem] bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
+            <h1 className="text-xl sm:text-2xl xl:text-[1.75rem] short:sm:text-xl mid:sm:text-[1.375rem] font-semibold text-[#032B4A] tracking-tight">
+              Your medical details
+            </h1>
 
+            {/* Document upload hidden for now; uncomment to bring it back
+            <InfoCard
+              title={
+                ocrMedicalText
+                  ? "Scanned Documents Overview"
+                  : "You can either fill out the form manually or upload a document."
+              }
+              description={
+                ocrMedicalText
+                  ? "Below is a list of all the details we've received. Double-check the files and update or remove any if needed."
+                  : "If you upload a document, the system will automatically extract the details and fill the form for you."
+              }
+              buttonText={uploadedMedicalFile ? "Replace" : "Upload"}
+              buttonIcon={ArrowUpToLine}
+              buttonIconClassName="bg-white text-[#032B4A] hover:bg-blue-50 rounded-sm p-0.5"
+              onClick={() => setShowUploader(true)}
+            />
+            */}
 
-              {/* Medical Details Section */}
-              {/* No bottom margin: NavigationButtons adds its own top margin */}
-              <div className="mt-5 short:mt-2 tall:mt-8">
-                {/* Document upload hidden for now; uncomment to bring it back
-                <InfoCard
-                  title={
-                    ocrMedicalText
-                      ? "Scanned Documents Overview"
-                      : "You can either fill out the form manually or upload a document."
-                  }
-                  description={
-                    ocrMedicalText
-                      ? "Below is a list of all the details we've received. Double-check the files and update or remove any if needed."
-                      : "If you upload a document, the system will automatically extract the details and fill the form for you."
-                  }
-                  buttonText={uploadedMedicalFile ? "Replace" : "Upload"}
-                  buttonIcon={ArrowUpToLine}
-                  buttonIconClassName="bg-white text-[#032B4A] hover:bg-blue-50 rounded-sm p-0.5"
-                  onClick={() => setShowUploader(true)}
-                />
-                */}
+            <form className="mt-6 short:mt-3 mid:mt-4 grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-5 short:gap-y-3">
+              {FIELDS.map(({ name, label, placeholder, wide }) => (
+                <div key={name} className={wide ? "md:col-span-2" : ""}>
+                  <label
+                    htmlFor={name}
+                    className="block text-sm short:text-xs font-medium text-[#032B4A] mb-1.5 short:mb-1"
+                  >
+                    {label}
+                    <span className="text-red-500"> *</span>
+                  </label>
+                  <textarea
+                    id={name}
+                    value={formData[name]}
+                    onChange={(e) => handleInputChange(name, e.target.value)}
+                    placeholder={placeholder}
+                    className={`block w-full h-24 short:h-16 mid:h-20 px-4 py-2.5 short:py-2 rounded-xl border bg-white text-sm text-gray-900 placeholder:text-gray-400 no-scrollbar resize-none transition-colors focus:outline-none focus:ring-4 focus:ring-[#0575E61F] focus:border-[#0575E6] ${
+                      errors[name]
+                        ? "border-red-500"
+                        : "border-gray-300 hover:border-gray-400"
+                    }`}
+                  />
+                  {errors[name] && (
+                    <p className="text-red-500 text-xs mt-1">{errors[name]}</p>
+                  )}
+                </div>
+              ))}
+            </form>
 
-                <form className="space-y-6 short:space-y-3">
-                  {/* Row 1 */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 short:gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Current Medical Conditions<span className="text-red-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={formData.currentConditions}
-                        onChange={(e) =>
-                          handleInputChange("currentConditions", e.target.value)
-                        }
-                        placeholder="List any current medical conditions you have"
-                        className={textareaClass("currentConditions")}
-                      />
-                      <ErrorMsg field="currentConditions" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Current Medications<span className="text-red-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={formData.currentMedications}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "currentMedications",
-                            e.target.value,
-                          )
-                        }
-                        placeholder="List all medications you are currently taking"
-                        className={textareaClass("currentMedications")}
-                      />
-                      <ErrorMsg field="currentMedications" />
-                    </div>
-                  </div>
-
-                  {/* Row 2 */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 short:gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Allergies<span className="text-red-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={formData.allergies}
-                        onChange={(e) =>
-                          handleInputChange("allergies", e.target.value)
-                        }
-                        placeholder="List any known allergies (Medications, food, environment)"
-                        className={textareaClass("allergies")}
-                      />
-                      <ErrorMsg field="allergies" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Previous Surgeries<span className="text-red-500">*</span>
-                      </label>
-                      <textarea
-                        rows={2}
-                        value={formData.previousSurgeries}
-                        onChange={(e) =>
-                          handleInputChange("previousSurgeries", e.target.value)
-                        }
-                        placeholder="List any previous surgeries with dates"
-                        className={textareaClass("previousSurgeries")}
-                      />
-                      <ErrorMsg field="previousSurgeries" />
-                    </div>
-                  </div>
-
-                  {/* Row 3 — full width */}
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                      Family Medical History<span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={formData.familyMedicalHistory}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "familyMedicalHistory",
-                          e.target.value,
-                        )
-                      }
-                      placeholder="Relevant family medical history (Heart Disease, diabetes, etc.)"
-                      className={textareaClass("familyMedicalHistory")}
-                    />
-                    <ErrorMsg field="familyMedicalHistory" />
-                  </div>
-                </form>
-              </div>
-
-              {/* Navigation Buttons */}
-              <NavigationButtons onBack={handlePrevious} onNext={handleNext} />
-            </div>
+            <StepButtons onBack={handlePrevious} onNext={handleNext} compact />
           </div>
         </div>
       </div>

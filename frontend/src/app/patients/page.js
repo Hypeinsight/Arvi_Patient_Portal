@@ -54,10 +54,13 @@ export default function PatientsPage() {
 
   // The whole form lives on one URL, so record each screen as a browser
   // history entry to make the browser's Back/Forward buttons move between steps.
+  // Entries carry the session id: entries left by an earlier intake in this
+  // tab are ignored, so Back can't jump into another intake's steps (e.g. its
+  // chat).
   const changedByBrowser = useRef(false);
 
   useEffect(() => {
-    if (!currentScreen) return;
+    if (!currentScreen || !sessionId) return;
     if (changedByBrowser.current) {
       changedByBrowser.current = false;
       return;
@@ -65,24 +68,46 @@ export default function PatientsPage() {
 
     // Keep Next.js's own history state, only add our step to it
     const state = window.history.state ?? {};
-    if (state.intakeStep === currentScreen) return;
+    const sameSession = state.intakeSession === sessionId;
+    if (sameSession && state.intakeStep === currentScreen) return;
 
-    if (!state.intakeStep && currentIndex > 0) {
-      // First step entered: let Back return to the start of the form
-      window.history.replaceState({ ...state, intakeStep: screens[0] }, "");
+    // Moving back inside the app (Previous, progress line): go back through
+    // history instead of adding an entry, so the browser's Back never takes
+    // the patient forward again
+    const entryIndex = sameSession ? screens.indexOf(state.intakeStep) : -1;
+    if (entryIndex > currentIndex) {
+      window.history.go(currentIndex - entryIndex);
+      return;
     }
+
+    if (!sameSession) {
+      // New intake: the current entry becomes its start. Drop the sign-in
+      // view's marker so Back to the start doesn't reopen the login form
+      const { authMode: _signInView, ...rest } = state;
+      window.history.replaceState(
+        { ...rest, intakeSession: sessionId, intakeStep: screens[0] },
+        "",
+      );
+      if (currentIndex === 0) return;
+    }
+
     window.history.pushState(
-      { ...window.history.state, intakeStep: currentScreen },
+      { ...window.history.state, intakeSession: sessionId, intakeStep: currentScreen },
       "",
     );
-  }, [currentScreen, currentIndex, screens]);
+  }, [currentScreen, currentIndex, screens, sessionId]);
 
   useEffect(() => {
     const handlePopState = (event) => {
-      const step = event.state?.intakeStep;
-      const { screens, currentIndex, setCurrentIndex, reset } =
+      const entry = event.state ?? {};
+      const { sessionId, screens, currentIndex, setCurrentIndex, reset } =
         useIntakeStore.getState();
-      if (!step || !screens.length) return;
+
+      // Not part of this intake: from before it started or from an earlier one
+      if (!sessionId || !screens.length || entry.intakeSession !== sessionId) return;
+
+      const index = screens.indexOf(entry.intakeStep);
+      if (index === -1 || index === currentIndex) return;
 
       // Back from the chat ends the intake and returns to the start page
       if (screens[currentIndex] === "chat") {
@@ -94,15 +119,13 @@ export default function PatientsPage() {
           router.replace("/");
         } else {
           window.history.pushState(
-            { ...window.history.state, intakeStep: "chat" },
+            { ...window.history.state, intakeSession: sessionId, intakeStep: "chat" },
             "",
           );
         }
         return;
       }
 
-      const index = screens.indexOf(step);
-      if (index === -1 || index === currentIndex) return;
       changedByBrowser.current = true;
       setCurrentIndex(index);
     };

@@ -4,10 +4,8 @@ import { useState, useEffect } from "react";
 import ProgressSteps from "@/components/ProgressSteps";
 import { ArrowUpToLine } from "lucide-react";
 import useIntakeStore from "@/lib/intakeStore";
-import { AU } from "country-flag-icons/react/3x2";
-import NavigationButtons from "@/components/NavigationButtons";
+import StepButtons from "@/components/patients/StepButtons";
 import InfoCard from "../InfoCard";
-import Title from "../Title";
 import FileUploader from "@/components/FileUploader";
 import {
   Select,
@@ -68,14 +66,65 @@ const GUEST_REQUIRED_FIELDS = [
 ];
 
 const FIELD_LABELS = {
-  firstName: "First Name",
-  lastName: "Last Name",
-  dateOfBirth: "Date of Birth",
+  firstName: "First name",
+  lastName: "Last name",
+  dateOfBirth: "Date of birth",
   gender: "Gender",
-  phoneNumber: "Phone Number",
-  emailAddress: "Email Address",
-  homeAddress: "Home Address",
+  phoneNumber: "Mobile number",
+  emailAddress: "Email address",
+  homeAddress: "Home address",
 };
+
+function Section({ title, children }) {
+  return (
+    <section className="py-4 short:py-1.5 mid:py-3 first:pt-0 [&+section]:border-t border-gray-100">
+      <h2 className="text-base short:text-sm mid:text-[0.9375rem] font-semibold text-[#032B4A]">
+        {title}
+      </h2>
+      <div className="mt-2.5 short:mt-1 mid:mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 short:gap-y-2">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function Field({ label, htmlFor, required, error, className = "", children }) {
+  return (
+    <div className={className}>
+      <label
+        htmlFor={htmlFor}
+        className="block text-sm short:text-xs font-medium text-[#032B4A] mb-1.5 short:mb-1"
+      >
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </label>
+      {children}
+      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+    </div>
+  );
+}
+
+// Phone input with the country code in front
+function PhoneInput({ error, ...props }) {
+  return (
+    <div
+      className={`flex items-center h-11 short:h-8 mid:h-9 rounded-xl border bg-white overflow-hidden transition-colors focus-within:ring-4 focus-within:ring-[#0575E61F] focus-within:border-[#0575E6] ${
+        error ? "border-red-500" : "border-gray-300 hover:border-gray-400"
+      }`}
+    >
+      <span className="h-full shrink-0 inline-flex items-center px-3 text-sm short:text-[0.8125rem] text-[#032B4A] border-r border-gray-200">
+        AU +61
+      </span>
+      <input
+        type="tel"
+        placeholder="0412 345 678"
+        maxLength={12}
+        className="flex-1 min-w-0 h-full px-3 text-sm text-gray-900 placeholder:text-gray-400 outline-none bg-transparent"
+        {...props}
+      />
+    </div>
+  );
+}
 
 export default function PersonalDetails({ onNext, onBack, progress }) {
   const {
@@ -131,9 +180,7 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
     storeData.referral?.has_referral ?? false,
   );
 
-  // Guests and new patients accept the terms here; follow-up patients
-  // already did on their first visit
-  const needsConsent = patientType === "guest" || patientType === "new";
+  // Asked on every intake, returning patients included
   const [acceptedConsent, setAcceptedConsent] = useState(
     !!storeData.consent?.accepted_terms_and_privacy,
   );
@@ -242,7 +289,7 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
   const validateDateOfBirth = (value) => {
-    if (!value) return { valid: false, message: "Date of Birth is required." };
+    if (!value) return { valid: false, message: "Date of birth is required." };
     const dob = new Date(value);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -317,7 +364,7 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
       }
     }
 
-    if (needsConsent && !acceptedConsent) {
+    if (!acceptedConsent) {
       newErrors.consent =
         "Please accept the Terms of Use and Privacy Policy to continue.";
     }
@@ -327,14 +374,26 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
   };
 
   const fieldClass = (field) =>
-    `w-full px-4 py-2 border rounded-lg text-sm font-poppins focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 placeholder-gray-300 ${
-      errors[field] ? "border-red-500" : "border-gray-300"
+    `w-full h-11 short:h-8 mid:h-9 px-4 rounded-xl border bg-white text-sm font-poppins text-gray-900 placeholder:text-gray-400 transition-colors focus:outline-none focus:ring-4 focus:ring-offset-0 focus:ring-[#0575E61F] focus:border-[#0575E6] ${
+      errors[field] ? "border-red-500" : "border-gray-300 hover:border-gray-400"
     }`;
 
-  const ErrorMsg = ({ field }) =>
-    errors[field] ? (
-      <p className="text-red-500 text-sm mt-1">{errors[field]}</p>
-    ) : null;
+  // Input props shared by the plain text fields
+  const textProps = (field) => ({
+    id: field,
+    type: "text",
+    value: formData[field],
+    onChange: (e) => handleInputChange(field, e.target.value),
+    className: fieldClass(field),
+  });
+
+  const phoneProps = (field) => ({
+    id: field,
+    value: formData[field],
+    onChange: (e) => handlePhoneInput(field, e.target),
+    onBlur: (e) => handlePhoneBlur(field, e.target.value),
+    error: errors[field],
+  });
 
   const handlePrevious = () => {
     console.log("Navigate to previous step");
@@ -368,311 +427,261 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
 
     saveStepData("referral", referralPayload);
 
-    if (needsConsent) {
-      const consentPayload = {
-        accepted_terms_and_privacy: acceptedConsent,
-        timestamp: new Date().toISOString(),
-      };
-      const consentData = storeData.consent
-        ? await updateConsent(sessionId, consentPayload)
-        : await createConsent(sessionId, consentPayload);
-      if (!consentData.success) return;
-      saveStepData("consent", consentPayload);
-    }
+    const consentPayload = {
+      accepted_terms_and_privacy: acceptedConsent,
+      timestamp: new Date().toISOString(),
+    };
+    const consentData = storeData.consent
+      ? await updateConsent(sessionId, consentPayload)
+      : await createConsent(sessionId, consentPayload);
+    if (!consentData.success) return;
+    saveStepData("consent", consentPayload);
 
     onNext(payload, "personal");
   };
 
   return (
-    <div className="px-4 md:px-8 lg:px-16">
-      {/* Main Content */}
+    <div className="px-4 md:px-8 lg:px-16 font-poppins">
       <div className="pb-8 short:pb-2">
-        <div className="max-w-8xl mx-auto ">
-          {/* Progress Steps */}
+        <div className="w-full max-w-8xl mx-auto">
           <ProgressSteps />
 
-          {/* Main White Container */}
-          <div className="relative mt-4 short:mt-2 bg-white rounded-4xl">
-            {/* Content Container */}
-            <div className="relative z-10 p-4 md:p-8 short:md:px-6 short:md:py-4">
-              <Title title="Personal Details" />
+          <div className="mt-4 short:mt-2 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
+            <h1 className="text-xl sm:text-2xl xl:text-[1.75rem] short:sm:text-xl mid:sm:text-[1.375rem] font-semibold text-[#032B4A] tracking-tight">
+              Your personal details
+            </h1>
 
-              {/* Personal Details Section */}
-              {/* No bottom margin: NavigationButtons adds its own top margin */}
-              <div className="mt-5 short:mt-2 tall:mt-8">
-                {/* Document upload hidden for now; uncomment to bring it back
-                <InfoCard
-                  title={
-                    ocrPersonalText
-                      ? "Scanned Documents Overview"
-                      : "You can either fill out the form manually or upload a document."
-                  }
-                  description={
-                    ocrPersonalText
-                      ? "Below is a list of all the details we've received. Double-check the files and update or remove any if needed."
-                      : "If you upload a document, the system will automatically extract the details and fill the form for you."
-                  }
-                  buttonText={uploadedPersonalFile ? "Replace" : "Upload"}
-                  buttonIcon={ArrowUpToLine}
-                  buttonIconClassName="bg-white text-[#032B4A] hover:bg-blue-50 rounded-sm p-0.5"
-                  onClick={() => setShowUploader(true)}
-                />
-                */}
+            {/* Document upload hidden for now; uncomment to bring it back
+            <InfoCard
+              title={
+                ocrPersonalText
+                  ? "Scanned Documents Overview"
+                  : "You can either fill out the form manually or upload a document."
+              }
+              description={
+                ocrPersonalText
+                  ? "Below is a list of all the details we've received. Double-check the files and update or remove any if needed."
+                  : "If you upload a document, the system will automatically extract the details and fill the form for you."
+              }
+              buttonText={uploadedPersonalFile ? "Replace" : "Upload"}
+              buttonIcon={ArrowUpToLine}
+              buttonIconClassName="bg-white text-[#032B4A] hover:bg-blue-50 rounded-sm p-0.5"
+              onClick={() => setShowUploader(true)}
+            />
+            */}
 
-                {/* Form Fields */}
-                <form className="space-y-6 short:space-y-3">
-                  {/* First Row: First Name, Last Name, Date of Birth */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 short:md:gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        First Name<span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.firstName}
-                        onChange={(e) =>
-                          handleInputChange("firstName", e.target.value)
-                        }
-                        className={fieldClass("firstName")}
-                        placeholder="First Name"
-                      />
-                      <ErrorMsg field="firstName" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Last Name<span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.lastName}
-                        onChange={(e) =>
-                          handleInputChange("lastName", e.target.value)
-                        }
-                        className={fieldClass("lastName")}
-                        placeholder="Last Name"
-                      />
-                      <ErrorMsg field="lastName" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Date of Birth<span className="text-red-500">*</span>
-                      </label>
-                      <DatePicker
-                        value={formData.dateOfBirth}
-                        onChange={(value) => {
-                          handleInputChange("dateOfBirth", value);
-                          handleDobBlur(value);
-                        }}
-                        max={yesterdayISO()}
-                        className={fieldClass("dateOfBirth")}
-                      />
-                      <ErrorMsg field="dateOfBirth" />
-                    </div>
-                  </div>
-
-                  {/* Second Row: Gender, Phone Number, Email */}
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Gender<span className="text-red-500">*</span>
-                      </label>
-                      <Select
-                        value={formData.gender}
-                        onValueChange={(value) =>
-                          handleInputChange("gender", value)
-                        }
-                      >
-                        <SelectTrigger
-                          className={`${fieldClass("gender")} ${
-                            !formData.gender
-                              ? "text-gray-300 text-sm"
-                              : "text-gray-900"
-                          }`}
-                        >
-                          <SelectValue placeholder="Select Gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="Male">Male</SelectItem>
-                          <SelectItem value="Female">Female</SelectItem>
-                          <SelectItem value="Other">Other</SelectItem>
-                          <SelectItem value="Prefer not to say">
-                            Prefer not to say
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <ErrorMsg field="gender" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Phone Number<span className="text-red-500">*</span>
-                      </label>
-                      <div className="relative">
-                        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 flex items-center">
-                          <AU className="w-5 h-auto rounded-xs border border-gray-100 shadow-2xs" />
-                        </div>
-                        <input
-                          type="tel"
-                          value={formData.phoneNumber}
-                          onChange={(e) =>
-                            handlePhoneInput("phoneNumber", e.target)
-                          }
-                          onBlur={(e) =>
-                            handlePhoneBlur("phoneNumber", e.target.value)
-                          }
-                          maxLength={12}
-                          className={`${fieldClass("phoneNumber")} pl-10`}
-                        />
-                      </div>
-                      <ErrorMsg field="phoneNumber" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Email Address<span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="email"
-                        value={formData.emailAddress}
-                        onChange={(e) =>
-                          handleInputChange("emailAddress", e.target.value)
-                        }
-                        onBlur={(e) => handleEmailBlur(e.target.value)}
-                        className={fieldClass("emailAddress")}
-                        placeholder="Email Address"
-                      />
-                      <ErrorMsg field="emailAddress" />
-                    </div>
-                  </div>
-
-                  {/* Third Row: Home Address, Emergency Contacts (account holders only) */}
-                  {!isGuest && (
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 short:md:gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Home Address<span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.homeAddress}
-                        onChange={(e) =>
-                          handleInputChange("homeAddress", e.target.value)
-                        }
-                        className={fieldClass("homeAddress")}
-                        placeholder="Home Address"
-                      />
-                      <ErrorMsg field="homeAddress" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Emergency Contact Name
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.emergencyContactName}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "emergencyContactName",
-                            e.target.value,
-                          )
-                        }
-                        className={fieldClass("emergencyContactName")}
-                        placeholder="Emergency Contact Name"
-                      />
-                      <ErrorMsg field="emergencyContactName" />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Emergency Contact Number
-                      </label>
-                      <div className="relative">
-                        <div className="absolute left-3 top-1/2 transform -translate-y-1/2 flex items-center">
-                          <AU className="w-5 h-auto rounded-xs border border-gray-100 shadow-2xs" />
-                        </div>
-                        <input
-                          type="tel"
-                          value={formData.emergencyContactNumber}
-                          onChange={(e) =>
-                            handlePhoneInput(
-                              "emergencyContactNumber",
-                              e.target,
-                            )
-                          }
-                          onBlur={(e) =>
-                            handlePhoneBlur(
-                              "emergencyContactNumber",
-                              e.target.value,
-                            )
-                          }
-                          className={`${fieldClass("emergencyContactNumber")} pl-10`}
-                        />
-                      </div>
-                      <ErrorMsg field="emergencyContactNumber" />
-                    </div>
-                  </div>
-                  )}
-
-                  {/* Fourth Row: Referral */}
-                  <div>
-                    <label
-                      htmlFor="hasReferral"
-                      className={`${fieldClass("hasReferral")} flex items-start gap-3 py-2.5 cursor-pointer`}
+            <form
+              className="mt-5 short:mt-2 mid:mt-4"
+              onSubmit={(e) => e.preventDefault()}
+            >
+              <Section title="About you">
+                <Field
+                  label="First name"
+                  htmlFor="firstName"
+                  required
+                  error={errors.firstName}
+                >
+                  <input {...textProps("firstName")} placeholder="e.g. Alex" />
+                </Field>
+                <Field
+                  label="Last name"
+                  htmlFor="lastName"
+                  required
+                  error={errors.lastName}
+                >
+                  <input {...textProps("lastName")} placeholder="e.g. Smith" />
+                </Field>
+                <Field
+                  label="Date of birth"
+                  required
+                  error={errors.dateOfBirth}
+                >
+                  <DatePicker
+                    value={formData.dateOfBirth}
+                    onChange={(value) => {
+                      handleInputChange("dateOfBirth", value);
+                      handleDobBlur(value);
+                    }}
+                    max={yesterdayISO()}
+                    className={fieldClass("dateOfBirth")}
+                  />
+                </Field>
+                <Field
+                  label="Gender"
+                  htmlFor="gender"
+                  required
+                  error={errors.gender}
+                >
+                  <Select
+                    value={formData.gender}
+                    onValueChange={(value) => handleInputChange("gender", value)}
+                  >
+                    <SelectTrigger
+                      id="gender"
+                      className={`${fieldClass("gender")} cursor-pointer [&>svg]:w-5 [&>svg]:h-5 [&>svg]:opacity-100 [&>svg]:text-gray-600 ${
+                        formData.gender ? "" : "text-gray-400"
+                      }`}
                     >
-                      <Checkbox
-                        id="hasReferral"
-                        checked={hasReferral}
-                        onCheckedChange={(checked) => setHasReferral(!!checked)}
-                        className="w-4 h-4 mt-0.5 rounded-sm cursor-pointer border-2 border-blue-300 data-[state=checked]:bg-white data-[state=checked]:border-[#0575E6] data-[state=checked]:text-[#0575E6]"
-                      />
-                      <span>
-                        I have a referral
-                        <span className="block text-xs text-gray-500 mt-0.5">
-                          Patients with a valid referral, Medicare number, and
-                          uploaded referral letter are eligible for our referral
-                          discount. Patients without a referral will be charged
-                          standard consultation fees.
-                        </span>
+                      <SelectValue placeholder="Select" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Male">Male</SelectItem>
+                      <SelectItem value="Female">Female</SelectItem>
+                      <SelectItem value="Other">Other</SelectItem>
+                      <SelectItem value="Prefer not to say">
+                        Prefer not to say
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </Section>
+
+              {/* Guests aren't asked for an address, so their two fields share
+                  the row */}
+              <Section title="Contact details">
+                <Field
+                  label="Mobile number"
+                  htmlFor="phoneNumber"
+                  required
+                  error={errors.phoneNumber}
+                  className={isGuest ? "lg:col-span-2" : ""}
+                >
+                  <PhoneInput {...phoneProps("phoneNumber")} />
+                </Field>
+                <Field
+                  label="Email address"
+                  htmlFor="emailAddress"
+                  required
+                  error={errors.emailAddress}
+                  className={isGuest ? "lg:col-span-2" : ""}
+                >
+                  <input
+                    {...textProps("emailAddress")}
+                    type="email"
+                    onBlur={(e) => handleEmailBlur(e.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </Field>
+                {!isGuest && (
+                  <Field
+                    label="Home address"
+                    htmlFor="homeAddress"
+                    required
+                    error={errors.homeAddress}
+                    className="sm:col-span-2"
+                  >
+                    <input
+                      {...textProps("homeAddress")}
+                      placeholder="Street, suburb, state and postcode"
+                    />
+                  </Field>
+                )}
+              </Section>
+
+              {/* Account holders only */}
+              {!isGuest && (
+                <Section title="Emergency contact">
+                  <Field
+                    label="Contact name"
+                    htmlFor="emergencyContactName"
+                    error={errors.emergencyContactName}
+                    className="lg:col-span-2"
+                  >
+                    <input
+                      {...textProps("emergencyContactName")}
+                      placeholder="Full name"
+                    />
+                  </Field>
+                  <Field
+                    label="Contact number"
+                    htmlFor="emergencyContactNumber"
+                    error={errors.emergencyContactNumber}
+                    className="lg:col-span-2"
+                  >
+                    <PhoneInput {...phoneProps("emergencyContactNumber")} />
+                  </Field>
+                </Section>
+              )}
+
+              {/* Side by side on wide screens so the page fits without scrolling */}
+              <div className="mt-2.5 grid grid-cols-1 lg:grid-cols-2 gap-x-5 gap-y-4 short:gap-y-2.5">
+                {/* Referral: the whole box toggles the switch */}
+                <label
+                  htmlFor="hasReferral"
+                  className={`flex items-center justify-between gap-6 rounded-2xl border px-5 py-3 short:py-2 mid:py-2.5 cursor-pointer transition-colors ${
+                    hasReferral
+                      ? "border-[#0575E6] bg-[#F3F8FE]"
+                      : "border-gray-300 hover:border-gray-400"
+                  }`}
+                >
+                  <span>
+                    <span className="block text-sm short:text-[0.8125rem] font-semibold text-[#032B4A]">
+                      I have a referral
+                    </span>
+                    <span className="block mt-1 short:mt-0 text-[0.8125rem] short:text-[0.6875rem] short:leading-4 mid:text-xs text-gray-500">
+                      Get our discount with a valid referral, Medicare number
+                      and referral letter.
+                    </span>
+                  </span>
+                  <button
+                    id="hasReferral"
+                    type="button"
+                    role="switch"
+                    aria-checked={hasReferral}
+                    onClick={() => setHasReferral((on) => !on)}
+                    className={`relative w-11 h-6 shrink-0 rounded-full cursor-pointer transition-colors outline-none focus-visible:ring-4 focus-visible:ring-[#0575E633] ${
+                      hasReferral
+                        ? "bg-gradient-to-tr from-[#032B4A] to-[#0575E6]"
+                        : "bg-gray-300"
+                    }`}
+                  >
+                    <span
+                      className={`absolute left-0.5 top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        hasReferral ? "translate-x-5" : ""
+                      }`}
+                    />
+                  </button>
+                </label>
+
+                {/* Privacy & consent */}
+                <div className="flex flex-col">
+                  <label
+                    htmlFor="acceptedConsent"
+                    className={`flex-1 flex items-start gap-3 rounded-2xl border px-5 py-3 short:py-2 mid:py-2.5 text-[0.8125rem] short:text-[0.6875rem] short:leading-4 mid:text-xs text-gray-700 cursor-pointer transition-colors ${
+                      errors.consent
+                        ? "border-red-500"
+                        : "border-gray-300 hover:border-gray-400"
+                    }`}
+                  >
+                    <Checkbox
+                      id="acceptedConsent"
+                      checked={acceptedConsent}
+                      onCheckedChange={(checked) => {
+                        setAcceptedConsent(!!checked);
+                        if (errors.consent)
+                          setErrors((prev) => ({ ...prev, consent: "" }));
+                      }}
+                      className="w-4 h-4 mt-0.5 rounded-sm cursor-pointer border-2 border-[#0575E6] data-[state=checked]:bg-gradient-to-tr data-[state=checked]:from-[#032B4A] data-[state=checked]:to-[#0575E6] data-[state=checked]:text-white"
+                    />
+                    <span>
+                      <span className="block mb-1 short:mb-0 text-sm short:text-[0.8125rem] font-semibold text-[#032B4A]">
+                        Privacy &amp; consent
+                        <span className="text-red-500"> *</span>
                       </span>
-                    </label>
-                  </div>
-
-                  {/* Fifth Row: Privacy & Consent */}
-                  {needsConsent && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-2 short:mb-1 font-poppins">
-                        Privacy &amp; Consent<span className="text-red-500">*</span>
-                      </label>
-                      <label
-                        htmlFor="acceptedConsent"
-                        className={`${fieldClass("consent")} flex items-start gap-3 py-3 cursor-pointer`}
-                      >
-                        <Checkbox
-                          id="acceptedConsent"
-                          checked={acceptedConsent}
-                          onCheckedChange={(checked) => {
-                            setAcceptedConsent(!!checked);
-                            if (errors.consent)
-                              setErrors((prev) => ({ ...prev, consent: "" }));
-                          }}
-                          className="w-4 h-4 mt-0.5 rounded-sm cursor-pointer border-2 border-blue-300 data-[state=checked]:bg-white data-[state=checked]:border-[#0575E6] data-[state=checked]:text-[#0575E6]"
-                        />
-                        <span>
-                          I accept the Terms of Use and acknowledge that I have
-                          read and understand the Privacy Policy (Australian
-                          Privacy Principles compliant)
-                        </span>
-                      </label>
-                      <ErrorMsg field="consent" />
-                    </div>
+                      I accept the Terms of Use and have read and understand the
+                      Privacy Policy.
+                    </span>
+                  </label>
+                  {errors.consent && (
+                    <p className="text-red-500 text-xs mt-1">
+                      {errors.consent}
+                    </p>
                   )}
-                </form>
+                </div>
               </div>
+            </form>
 
-              {/* Navigation Buttons */}
-              <NavigationButtons
-                onBack={handlePrevious}
-                onNext={handleNext}
-                marginClassName="mt-6 short:mt-3 tall:mt-8"
-              />
-            </div>
+            <StepButtons onBack={handlePrevious} onNext={handleNext} compact />
           </div>
         </div>
       </div>

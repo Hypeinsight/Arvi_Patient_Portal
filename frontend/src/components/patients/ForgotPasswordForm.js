@@ -54,7 +54,7 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
         <button
           type="button"
           onClick={onBackToLogin}
-          className="mt-5 w-full h-12 short:h-11 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white text-sm sm:text-base font-medium shadow-md cursor-pointer hover:opacity-95"
+          className="mt-5 w-full h-10 short:h-9 rounded-xl bg-gradient-to-r from-[#0057B7] to-[#0575E6] text-white text-[0.8125rem] font-semibold shadow-md shadow-[#0575E6]/20 cursor-pointer hover:opacity-95"
         >
           Back to log in
         </button>
@@ -84,7 +84,7 @@ export default function ForgotPasswordForm({ onBackToLogin }) {
       <button
         type="submit"
         disabled={loading}
-        className="w-full h-12 short:h-11 !mt-6 short:!mt-4 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-white text-sm sm:text-base font-medium shadow-md inline-flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full h-10 short:h-9 !mt-5 short:!mt-4 rounded-xl bg-gradient-to-r from-[#0057B7] to-[#0575E6] text-white text-[0.8125rem] font-semibold shadow-md shadow-[#0575E6]/20 inline-flex items-center justify-center gap-2 cursor-pointer hover:opacity-95 disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {loading ? (
           <>

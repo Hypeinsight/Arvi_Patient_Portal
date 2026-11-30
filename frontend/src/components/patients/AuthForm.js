@@ -9,9 +9,14 @@ import { Eye, EyeOff, Loader2, Lock, Mail, X } from "lucide-react";
 const inputClass =
   "w-full h-12 short:h-10 pl-11 rounded-xl border bg-white text-sm text-[#032B4A] placeholder:text-[#4f7ca8]/60 outline-none transition-colors focus:border-[#0575E6] focus:ring-4 focus:ring-[#0575E6]/10";
 
-// Filled field with an underline, used by the "plain" variant
+// Rounded light-blue filled field, matching the ARVI app's login page; used
+// by the "plain" variant
 export const minimalInputClass =
-  "w-full h-12 short:h-11 px-4 rounded-t-lg border-0 border-b-2 bg-[#F5F9FF] text-sm text-[#032B4A] placeholder:text-[#4f7ca8]/70 outline-none transition-colors focus:bg-[#EDF4FF] focus:border-[#0575E6]";
+  "w-full h-10 short:h-9 px-4 rounded-xl border bg-[#DCEBFB] text-[0.8125rem] text-[#032B4A] placeholder:text-[#4f7ca8]/80 outline-none transition-colors focus:bg-white focus:border-[#0575E6] focus:ring-4 focus:ring-[#0575E6]/10";
+
+// ARVI's login button blue
+const arviButtonClass =
+  "bg-gradient-to-r from-[#0057B7] to-[#0575E6] shadow-md shadow-[#0575E6]/20 hover:opacity-95";
 
 export function PasswordField({ id, label, value, onChange, show, onToggle, error, autoComplete, minimal }) {
   return (
@@ -169,10 +174,11 @@ export default function AuthForm({
         />
       )}
 
-      {!isRegister && !isPlain && (
+      {!isRegister && (
         <div className="flex justify-end -mt-1">
           <button
             type="button"
+            onClick={onForgotPassword}
             className="text-xs font-medium text-[#0575E6] cursor-pointer hover:underline"
           >
             Forgot password?
@@ -183,10 +189,10 @@ export default function AuthForm({
       <button
         type="submit"
         disabled={loading}
-        className={`w-full h-12 short:h-11 rounded-xl text-white text-sm sm:text-base font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-not-allowed ${
+        className={`w-full rounded-xl text-white font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-opacity disabled:opacity-60 disabled:cursor-not-allowed ${
           isPlain
-            ? "!mt-6 short:!mt-4 bg-gradient-to-tr from-[#032B4A] to-[#0575E6] shadow-md hover:opacity-95"
-            : "mt-2 bg-gradient-to-tr from-[#032B4A] to-[#0575E6] shadow-md hover:opacity-95"
+            ? `${isRegister ? "!mt-6 short:!mt-4" : "!mt-3"} h-10 short:h-9 text-[0.8125rem] ${arviButtonClass}`
+            : "mt-2 h-11 short:h-10 text-sm bg-gradient-to-tr from-[#032B4A] to-[#0575E6] shadow-md hover:opacity-95"
         }`}
       >
         {loading ? (
@@ -202,19 +208,6 @@ export default function AuthForm({
           "Log in"
         )}
       </button>
-
-      {!isRegister && isPlain && (
-        <p className="pt-2 text-center text-sm text-[#4f7ca8]">
-          Forgot password?{" "}
-          <button
-            type="button"
-            onClick={onForgotPassword}
-            className="font-semibold text-[#0575E6] underline underline-offset-2 cursor-pointer hover:text-[#032B4A]"
-          >
-            Click here
-          </button>
-        </p>
-      )}
     </form>
   );
 
