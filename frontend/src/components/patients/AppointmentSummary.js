@@ -9,7 +9,7 @@ import {
 // the Clinic & Doctor form's own height) keeps both cards the same size on
 // every step that uses it
 export const stepGridClass =
-  "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem] gap-5 xl:gap-6 mt-4 short:mt-2 items-start lg:items-stretch lg:min-h-[36.5rem] short:lg:min-h-[26rem]";
+  "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem] gap-5 xl:gap-6 mt-7 short:mt-5 items-start lg:items-stretch lg:min-h-[36.5rem] short:lg:min-h-[26rem]";
 
 // "2026-11-27" -> "Friday, 27 November 2026"
 export const longDate = (iso) => {
@@ -71,13 +71,16 @@ export default function AppointmentSummary({
             value={longDate(date)}
             last={!showType}
           />
-          {showType && (
+          {showType ? (
             <SummaryRow
               icon={ClipboardList}
               label="Appointment type"
               value={type}
               last
             />
+          ) : (
+            // Empty row, so the others are spaced the same on every step
+            <div aria-hidden="true" className="hidden lg:block lg:flex-1 py-3.5 short:py-2" />
           )}
         </div>
         <p className="mt-3 text-xs xl:text-[0.8125rem] leading-relaxed text-gray-600">

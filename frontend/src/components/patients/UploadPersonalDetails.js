@@ -101,7 +101,7 @@ export default function UploadPersonalDetails({ onNext, onBack }) {
           <ProgressSteps />
 
           {/* Main White Container */}
-          <div className="relative mt-4 bg-white rounded-4xl">
+          <div className="relative mt-7 short:mt-5 bg-white rounded-4xl">
             {/* Content Container */}
             <div className="relative z-10 p-4 md:p-8">
               <Title title="Upload Your Personal Details" className="md:!text-2xl"/>

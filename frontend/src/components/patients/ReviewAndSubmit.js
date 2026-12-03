@@ -1,14 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  ClipboardCheck,
-  Info,
-  Loader2,
-  Pencil,
-  X,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Info, Loader2, Pencil, X } from "lucide-react";
 import ProgressSteps from "@/components/ProgressSteps";
 import useIntakeStore from "@/lib/intakeStore";
 import { createSummary } from "@/lib/api/summary";
@@ -167,10 +160,7 @@ export default function ReviewAndSubmit({ onNext, onBack }) {
           className="w-full max-w-2xl max-h-[90dvh] flex flex-col bg-white rounded-3xl shadow-2xl font-poppins overflow-hidden"
         >
           {/* Header */}
-          <div className="flex items-start gap-4 px-6 pt-6 pb-4 border-b border-[#0575E61F]">
-            <span className="flex items-center justify-center w-11 h-11 shrink-0 rounded-2xl border border-[#0575E63D] text-[#0575E6]">
-              <ClipboardCheck className="w-6 h-6" strokeWidth={1.5} />
-            </span>
+          <div className="flex items-center gap-4 px-6 pt-6 pb-4 border-b border-[#0575E61F]">
             <div className="flex-1">
               <h2
                 id="review-title"
@@ -188,9 +178,9 @@ export default function ReviewAndSubmit({ onNext, onBack }) {
               onClick={onBack}
               disabled={loading}
               aria-label="Close and go back"
-              className="p-1.5 rounded-lg text-[#4f7ca8] cursor-pointer hover:bg-[#0575E614] hover:text-[#032B4A] disabled:cursor-not-allowed"
+              className="flex items-center justify-center w-8 h-8 shrink-0 rounded-lg border border-gray-200 bg-gray-100 text-gray-900 cursor-pointer transition-colors hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
@@ -239,28 +229,29 @@ export default function ReviewAndSubmit({ onNext, onBack }) {
               </section>
             ))}
 
-            <p className="flex items-start gap-2 text-xs text-[#4f7ca8]">
-              <Info className="w-4 h-4 shrink-0 mt-px" />
+            <p className="flex items-center gap-1.5 text-[0.625rem] text-[#4f7ca8]">
+              <Info className="w-3 h-3 shrink-0" />
               Our medical team will review your information before your
               consultation.
             </p>
           </div>
 
-          {/* Actions */}
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 px-6 py-4 border-t border-[#0575E61F]">
+          {/* Actions; Back matches StepButtons */}
+          <div className="flex flex-col-reverse xs:flex-row xs:justify-between gap-3 px-6 py-4 border-t border-[#0575E61F]">
             <button
               type="button"
               onClick={onBack}
               disabled={loading}
-              className="h-10 px-6 rounded-xl border border-[#0575E6] text-sm font-medium text-[#0575E6] bg-white cursor-pointer hover:bg-[#0575E614] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center justify-center gap-2 h-11 short:h-10 px-5 rounded-xl border border-gray-300 bg-white text-sm font-semibold text-[#032B4A] cursor-pointer hover:border-gray-400 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
+              <ArrowLeft className="w-4 h-4" />
               Back
             </button>
             <button
               type="button"
               onClick={handleNext}
               disabled={loading}
-              className="h-10 px-6 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-sm font-medium text-white inline-flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
+              className="h-11 short:h-10 px-6 rounded-xl bg-gradient-to-tr from-[#032B4A] to-[#0575E6] text-sm font-semibold text-white inline-flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

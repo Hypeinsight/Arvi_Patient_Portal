@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, ChevronLeft, ChevronRight } from "lucide-react";
 
 const MONTHS = [
   "January",
@@ -45,8 +45,10 @@ export default function DatePicker({
   minYear = 1900,
   placeholder = "DD/MM/YYYY",
   className = "",
-  // Optional: (display) => custom field content; a chevron is added after it
+  // Optional: (display) => custom field content; the icon is added after it
   renderValue,
+  // "bottom" or "top": which side of the field the calendar opens on
+  side = "bottom",
 }) {
   const selected = parseISO(value);
   const limit = parseISO(max);
@@ -164,7 +166,7 @@ export default function DatePicker({
         {renderValue ? (
           <>
             {renderValue(display)}
-            <ChevronDown className="h-5 w-5 text-gray-600 shrink-0" />
+            <Calendar className="h-5 w-5 text-gray-400 shrink-0" />
           </>
         ) : (
           <>
@@ -181,7 +183,9 @@ export default function DatePicker({
           role="dialog"
           aria-label="Choose a date"
           ref={popupRef}
-          className={`absolute right-0 top-full mt-2 scroll-mb-4 z-50 w-[17rem] max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-gray-200 shadow-xl font-poppins`}
+          className={`absolute right-0 ${
+            side === "top" ? "bottom-full mb-2" : "top-full mt-2"
+          } scroll-mb-4 z-50 w-[17rem] max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-gray-200 shadow-xl font-poppins`}
         >
           <div className="px-3 pt-3 pb-2">
             {/* Month and year selects */}

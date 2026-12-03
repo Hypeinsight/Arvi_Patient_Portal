@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  CalendarCheck,
-  Check,
-  Clock,
-  History,
-  UserPlus,
-} from "lucide-react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import ProgressSteps from "@/components/ProgressSteps";
 import AppointmentSummary, {
@@ -23,7 +17,6 @@ import {
 const APPOINTMENT_TYPES = [
   {
     patientType: "new",
-    icon: UserPlus,
     label: "New patient",
     title: "First visit",
     description: "This is your first time visiting our clinic.",
@@ -31,7 +24,6 @@ const APPOINTMENT_TYPES = [
   },
   {
     patientType: "followup_lt12",
-    icon: CalendarCheck,
     label: "Follow-up",
     title: "Within the last 12 months",
     description:
@@ -41,7 +33,6 @@ const APPOINTMENT_TYPES = [
   },
   {
     patientType: "followup_gt12",
-    icon: History,
     label: "Follow-up",
     title: "More than 12 months ago",
     description: "It's been over a year since your last visit with this doctor.",
@@ -52,7 +43,6 @@ const APPOINTMENT_TYPES = [
 
 // A radio option: the whole card is clickable and arrow keys move between them
 function TypeCard({ type, selected, disabled, onSelect }) {
-  const Icon = type.icon;
   return (
     <label
       className={`relative flex flex-col items-start p-5 xl:p-6 short:p-4 rounded-2xl border-2 transition-colors has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[#0575E61F] ${
@@ -82,11 +72,7 @@ function TypeCard({ type, selected, disabled, onSelect }) {
         {selected && <Check className="w-3.5 h-3.5" strokeWidth={3} />}
       </span>
 
-      <span className="flex items-center justify-center w-12 h-12 short:w-10 short:h-10 rounded-xl bg-[#0575E614] text-[#0575E6]">
-        <Icon className="w-6 h-6 short:w-5 short:h-5" />
-      </span>
-
-      <span className="mt-4 short:mt-2.5 text-[0.6875rem] font-semibold tracking-[0.08em] uppercase text-[#0057B7]">
+      <span className="pr-10 leading-6 text-[0.6875rem] font-semibold tracking-[0.08em] uppercase text-[#0057B7]">
         {type.label}
       </span>
       <span className="mt-1 short:mt-0.5 text-base xl:text-lg short:text-base font-semibold text-[#032B4A]">
@@ -99,8 +85,7 @@ function TypeCard({ type, selected, disabled, onSelect }) {
       {/* mt-auto keeps the pills level when the descriptions wrap differently */}
       {type.lastVisit && (
         <span className="mt-auto pt-4 short:pt-2.5">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 short:py-1 rounded-full bg-[#0575E60F] text-xs font-medium text-[#032B4A]">
-            <Clock className="w-3.5 h-3.5 shrink-0" />
+          <span className="inline-flex items-center px-3 py-1.5 short:py-1 rounded-full bg-[#0575E60F] text-xs font-medium text-[#032B4A]">
             {type.lastVisit}
           </span>
         </span>
@@ -168,16 +153,11 @@ export default function AppointmentType({ onNext, onBack }) {
               <h1 className="text-xl sm:text-2xl xl:text-[1.75rem] short:sm:text-[1.375rem] font-semibold text-[#032B4A] tracking-tight">
                 Choose your appointment type
               </h1>
-              <p className="mt-1.5 short:mt-0.5 text-sm short:text-[0.8125rem] text-gray-500">
-                {isNewAccount
-                  ? "Select the type of visit to continue."
-                  : "When did you last see this doctor?"}
-              </p>
 
               <div
                 role="radiogroup"
                 aria-label="Appointment type"
-                className={`mt-6 short:mt-3 flex-1 grid grid-cols-1 gap-4 ${
+                className={`mt-9 short:mt-6 flex-1 grid grid-cols-1 gap-4 ${
                   availableTypes.length > 1 ? "md:grid-cols-2" : ""
                 }`}
               >

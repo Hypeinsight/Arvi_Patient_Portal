@@ -446,7 +446,7 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
         <div className="w-full max-w-8xl mx-auto">
           <ProgressSteps />
 
-          <div className="mt-4 short:mt-2 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
+          <div className="mt-7 short:mt-5 bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
             <h1 className="text-xl sm:text-2xl xl:text-[1.75rem] short:sm:text-xl mid:sm:text-[1.375rem] font-semibold text-[#032B4A] tracking-tight">
               Your personal details
             </h1>
@@ -644,40 +644,39 @@ export default function PersonalDetails({ onNext, onBack, progress }) {
                 </label>
 
                 {/* Privacy & consent */}
-                <div className="flex flex-col">
-                  <label
-                    htmlFor="acceptedConsent"
-                    className={`flex-1 flex items-start gap-3 rounded-2xl border px-5 py-3 short:py-2 mid:py-2.5 text-[0.8125rem] short:text-[0.6875rem] short:leading-4 mid:text-xs text-gray-700 cursor-pointer transition-colors ${
-                      errors.consent
-                        ? "border-red-500"
-                        : "border-gray-300 hover:border-gray-400"
-                    }`}
-                  >
-                    <Checkbox
-                      id="acceptedConsent"
-                      checked={acceptedConsent}
-                      onCheckedChange={(checked) => {
-                        setAcceptedConsent(!!checked);
-                        if (errors.consent)
-                          setErrors((prev) => ({ ...prev, consent: "" }));
-                      }}
-                      className="w-4 h-4 mt-0.5 rounded-sm cursor-pointer border-2 border-[#0575E6] data-[state=checked]:bg-gradient-to-tr data-[state=checked]:from-[#032B4A] data-[state=checked]:to-[#0575E6] data-[state=checked]:text-white"
-                    />
-                    <span>
-                      <span className="block mb-1 short:mb-0 text-sm short:text-[0.8125rem] font-semibold text-[#032B4A]">
-                        Privacy &amp; consent
-                        <span className="text-red-500"> *</span>
-                      </span>
-                      I accept the Terms of Use and have read and understand the
-                      Privacy Policy.
+                <label
+                  htmlFor="acceptedConsent"
+                  className={`flex items-start gap-3 rounded-2xl border px-5 py-3 short:py-2 mid:py-2.5 text-[0.8125rem] short:text-[0.6875rem] short:leading-4 mid:text-xs text-gray-700 cursor-pointer transition-colors ${
+                    errors.consent
+                      ? "border-red-500"
+                      : "border-gray-300 hover:border-gray-400"
+                  }`}
+                >
+                  <Checkbox
+                    id="acceptedConsent"
+                    checked={acceptedConsent}
+                    onCheckedChange={(checked) => {
+                      setAcceptedConsent(!!checked);
+                      if (errors.consent)
+                        setErrors((prev) => ({ ...prev, consent: "" }));
+                    }}
+                    className="w-4 h-4 mt-0.5 rounded-sm cursor-pointer border-2 border-[#0575E6] data-[state=checked]:bg-gradient-to-tr data-[state=checked]:from-[#032B4A] data-[state=checked]:to-[#0575E6] data-[state=checked]:text-white"
+                  />
+                  <span>
+                    <span className="block mb-1 short:mb-0 text-sm short:text-[0.8125rem] font-semibold text-[#032B4A]">
+                      Privacy &amp; consent
+                      <span className="text-red-500"> *</span>
                     </span>
-                  </label>
-                  {errors.consent && (
-                    <p className="text-red-500 text-xs mt-1">
-                      {errors.consent}
-                    </p>
-                  )}
-                </div>
+                    I accept the Terms of Use and have read and understand the
+                    Privacy Policy.
+                  </span>
+                </label>
+                {/* On its own row, so it doesn't stretch the referral box */}
+                {errors.consent && (
+                  <p className="lg:col-start-2 -mt-3 short:-mt-1.5 text-red-500 text-xs">
+                    {errors.consent}
+                  </p>
+                )}
               </div>
             </form>
 

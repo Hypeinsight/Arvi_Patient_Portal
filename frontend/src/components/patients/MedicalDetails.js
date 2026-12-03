@@ -211,7 +211,7 @@ export default function MedicalDetails({ onNext, onBack }) {
           <ProgressSteps />
 
           {/* Same minimum height as the Clinic & Doctor card */}
-          <div className="flex flex-col mt-4 short:mt-2 lg:min-h-[36.5rem] short:lg:min-h-[26rem] bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
+          <div className="flex flex-col mt-7 short:mt-5 lg:min-h-[36.5rem] short:lg:min-h-[26rem] bg-white rounded-3xl border border-gray-200 shadow-sm p-5 sm:p-8 xl:px-10 xl:py-7 short:sm:px-7 short:sm:py-3 mid:sm:py-4">
             <h1 className="text-xl sm:text-2xl xl:text-[1.75rem] short:sm:text-xl mid:sm:text-[1.375rem] font-semibold text-[#032B4A] tracking-tight">
               Your medical details
             </h1>

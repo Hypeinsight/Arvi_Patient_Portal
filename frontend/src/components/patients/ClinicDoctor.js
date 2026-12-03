@@ -1,13 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  Building2,
-  CalendarDays,
-  Loader2,
-  RotateCw,
-  Stethoscope,
-} from "lucide-react";
+import { Loader2, RotateCw } from "lucide-react";
 import { toast } from "sonner";
 import ProgressSteps from "@/components/ProgressSteps";
 import AppointmentSummary, {
@@ -32,9 +26,12 @@ const dropdownProps = {
   scrollable: true,
   side: "bottom",
   avoidCollisions: false,
-  className:
-    "max-h-[min(13rem,calc(var(--radix-select-content-available-height)-2rem))]",
 };
+const listClass =
+  "max-h-[min(13rem,calc(var(--radix-select-content-available-height)-2rem))]";
+// On laptop screens the lists stop above the Back / Continue buttons
+const clinicListClass = `${listClass} short:lg:max-h-[11.5rem]`;
+const doctorListClass = `${listClass} short:lg:max-h-[6.5rem]`;
 
 // Appointments can be booked from today onwards
 const todayISO = () => {
@@ -42,49 +39,29 @@ const todayISO = () => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
-// "Dr Thomas Alwa" -> "TA"
-const initials = (name = "") =>
-  name
-    .replace(/^dr\.?\s+/i, "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
-
-// Tall fields with an icon, a main line and a smaller second line
-// [&>svg] is the dropdown arrow on the right, made darker so it's noticed
+// Tall fields with a main line and a smaller second line
+// [&>svg] is the icon on the right
 const fieldClass =
-  "w-full h-auto min-h-[3.75rem] short:min-h-[3rem] px-4 py-2.5 short:py-1.5 [&>svg]:w-5 [&>svg]:h-5 [&>svg]:opacity-100 [&>svg]:text-gray-600 [&>svg]:shrink-0 rounded-xl border border-gray-300 bg-white text-left font-poppins cursor-pointer transition-colors hover:border-gray-400 focus:outline-none focus:ring-4 focus:ring-offset-0 focus:ring-[#0575E61F] focus:border-[#0575E6] data-[state=open]:border-[#0575E6] disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-gray-50";
+  "w-full h-auto min-h-[3.75rem] short:min-h-[3rem] px-4 py-2.5 short:py-1.5 [&>svg]:w-5 [&>svg]:h-5 [&>svg]:opacity-100 [&>svg]:shrink-0 rounded-xl border border-gray-300 bg-white text-left font-poppins cursor-pointer transition-colors hover:border-gray-400 focus:outline-none focus:ring-4 focus:ring-offset-0 focus:ring-[#0575E61F] focus:border-[#0575E6] data-[state=open]:border-[#0575E6] disabled:cursor-not-allowed disabled:opacity-100 disabled:bg-gray-50";
+
+// The dropdown arrow is made darker so it's noticed
+const selectClass = `${fieldClass} [&>svg]:text-gray-600`;
 
 const labelClass =
   "block text-sm font-semibold text-[#032B4A] mb-2 short:mb-1 short:text-[0.8125rem] font-poppins";
 
-function FieldIcon({ children }) {
+// Main text (grey while it is a placeholder) and an optional second line
+function FieldContent({ main, sub, placeholder = false }) {
   return (
-    <span className="flex items-center justify-center w-9 h-9 short:w-8 short:h-8 rounded-lg bg-[#0575E614] text-[#0575E6] shrink-0">
-      {children}
-    </span>
-  );
-}
-
-// Icon, main text (grey while it is a placeholder) and an optional second line
-function FieldContent({ icon, main, sub, placeholder = false }) {
-  return (
-    <span className="flex items-center gap-3 min-w-0">
-      {icon}
-      <span className="flex flex-col min-w-0">
-        <span
-          className={`text-sm md:text-[0.9375rem] truncate ${
-            placeholder ? "text-gray-500" : "text-gray-900"
-          }`}
-        >
-          {main}
-        </span>
-        {sub && (
-          <span className="text-xs text-gray-500 truncate">{sub}</span>
-        )}
+    <span className="flex flex-col min-w-0">
+      <span
+        className={`text-sm md:text-[0.9375rem] truncate ${
+          placeholder ? "text-gray-500" : "text-gray-900"
+        }`}
+      >
+        {main}
       </span>
+      {sub && <span className="text-xs text-gray-500 truncate">{sub}</span>}
     </span>
   );
 }
@@ -249,13 +226,8 @@ export default function ClinicDoctor({ onNext, onBack }) {
                       onValueChange={handleClinicChange}
                       disabled={saving}
                     >
-                      <SelectTrigger className={fieldClass}>
+                      <SelectTrigger className={selectClass}>
                         <FieldContent
-                          icon={
-                            <FieldIcon>
-                              <Building2 className="w-[1.125rem] h-[1.125rem]" />
-                            </FieldIcon>
-                          }
                           main={
                             <SelectValue placeholder="Select a clinic">
                               {selectedClinic?.name}
@@ -265,7 +237,7 @@ export default function ClinicDoctor({ onNext, onBack }) {
                           placeholder={!selectedClinic}
                         />
                       </SelectTrigger>
-                      <SelectContent {...dropdownProps}>
+                      <SelectContent {...dropdownProps} className={clinicListClass}>
                         {clinics.map((clinic) => (
                           <SelectItem key={clinic.id} value={String(clinic.id)}>
                             {clinic.name}
@@ -294,19 +266,8 @@ export default function ClinicDoctor({ onNext, onBack }) {
                       onValueChange={setDoctorId}
                       disabled={!organizationId || saving}
                     >
-                      <SelectTrigger className={fieldClass}>
+                      <SelectTrigger className={selectClass}>
                         <FieldContent
-                          icon={
-                            selectedDoctor ? (
-                              <span className="flex items-center justify-center w-9 h-9 rounded-full bg-[#032B4A] text-white text-xs font-semibold shrink-0">
-                                {initials(selectedDoctor.name)}
-                              </span>
-                            ) : (
-                              <FieldIcon>
-                                <Stethoscope className="w-[1.125rem] h-[1.125rem]" />
-                              </FieldIcon>
-                            )
-                          }
                           main={
                             <SelectValue
                               placeholder={
@@ -322,7 +283,7 @@ export default function ClinicDoctor({ onNext, onBack }) {
                           placeholder={!selectedDoctor}
                         />
                       </SelectTrigger>
-                      <SelectContent {...dropdownProps}>
+                      <SelectContent {...dropdownProps} className={doctorListClass}>
                         {doctors.map((doctor) => (
                           <SelectItem key={doctor.id} value={String(doctor.id)}>
                             {doctor.name}
@@ -347,14 +308,10 @@ export default function ClinicDoctor({ onNext, onBack }) {
                     value={appointmentDate}
                     onChange={setAppointmentDate}
                     min={todayISO()}
+                    side="top"
                     className={`${fieldClass} flex items-center justify-between gap-3`}
                     renderValue={(display) => (
                       <FieldContent
-                        icon={
-                          <FieldIcon>
-                            <CalendarDays className="w-[1.125rem] h-[1.125rem]" />
-                          </FieldIcon>
-                        }
                         main={
                           display || (
                             <span className="text-gray-400">DD/MM/YYYY</span>
